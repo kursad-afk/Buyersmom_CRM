@@ -1,36 +1,75 @@
 import streamlit as st
 import pandas as pd
-import os
 from datetime import datetime
 import time
+import gspread
+from google.oauth2.service_account import Credentials
 
 # 🔒 GÜVENLİK: Giriş Bilgileri
 KULLANICI_ADI = "admin"
 SIFRE = "Buyersmom2026!" 
-
-# Veritabanı Dosyaları
-VERI_DOSYASI = "crm_verileri.csv"
-GOREV_DOSYASI = "yapilacaklar.csv"
 LOGO_URL = "https://i.imgur.com/izyotIw.png"
 
-# Kolon Yapıları (Şirket ID En Başa Eklendi)
+# --- 🌐 GOOGLE SHEETS AYARLARI VE BAĞLANTISI ---
+# Sağladığınız JSON anahtar bilgileri
+GOOGLE_KIMLIK_BILGILERI = {
+  "type": "service_account",
+  "project_id": "buyersmom-crm-kisisel",
+  "private_key_id": "ba89809f4b0b3d09df48350ffd2080bb90c3f208",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQC27a5mAaS8rLO0\ntgmDqj7GYzSzJBuR53XKc8isZUh+stwsk5oKMXXeOYMTaIAeYH25Tlad2/L8EXu6\n2FRJ8WT7ktiS5ZOj2MZkkQ/UVdj+kwls5gv1Hs6X0y2uOMCNSeCDgAr5SESw4RVL\n4vjRJpVs4TEZfDjaHmlBS+F93aKd5jBfpmbXoZO882KQkEaCrYgp82bcxg10x+pp\nJvuHoekaBdwAVAb/rDwx/1AuEREQDkIcKodoSB6qZo8/c9sgEb3UG7cz8LwgYKTT\nkYq4W/izuX2dKkuUiwTJAAZAABX7RKxK2p2SqcDs1O3RxQatYEVHt4hkSI1/o4hH\n9pCuDLb1AgMBAAECggEAB+swEoBdtkEvolIDBW0YPJRM0rhsbRt88N+kPzo/MiTh\n/RgCohBUDuOkdfGfIjGBH8VxYHIGCb1kAsmclHrbqTxJHcrMYlpe9DmHWuTAePy6\nerlWqSzFOrNMle8k/rjE/ExNrU7gklucBWX06XDnJQh2jKjg+Sg53DbBsyYmBPnA\nOnW7ar1e9qomJidRaM5nySp4A28nvo4ZJa22lEagzqwyCnocTp8wI9/MPA4KYxsd\nAnZr1byXvBmGx+YY0PzwPMVLV3xCnb8K9uH552P6Ct6RURRrySZ4m0wL8OqhbQOx\nPSinmyDl4jGBRSlL21DJTUbXNypA/ziRzDtcgv9TIQKBgQDjCwfkRnYu6DFn7B1q\niAsfDYAZriHnDn2/I9RlfAl27MtSwMylTpHDFeyt/ABTSKQlj62drr2qqW6O8v/u\na0JL5oFAE/P+B7S9Gkn3g1cihbo0zTy4UeaIaV0xdsObxq1Q5bePF+tM68iw3yw5\ncAZAO7v3kUARsrUz/XDkznDEWQKBgQDOQk4HzaWZtM3RGz9ftm69+Mi9LIzxdQMu\nFpfGJGRIMJEwTgsOP1x1Cx0ub5TlvYiZ1biIQWXdbWi3h6il9BaH4bwF5gBXxJon\nnh+1vAXhYgInujRsOgwCNviIuGaWNe8iSfxGt1ZRy90XzOrTI9jWBy/y0f+JHNQ/\n005KHYaj/QKBgC5IoWM3uf/19Zxp1dVRxnKeHe8eQGsJ2TiN5U6K6qMDwq8r/ov0\naGKMpaMSLD7OIChIEeyDIscXoyIhB2tjEjDG3LJjXun6SC4Ene+HJswy1rLM5APv\nLj/Auu7KdzXaWpqTOchB6AXWSyNDW5CZ9axCgR8GzTjOZYIjuE/shbCBAoGBAK08\nO1WKf8Atf4BVplC5ZSHhxpg8xtQ2N0mKaEdfYWrQf+FWayq4ROt5PjU2OpULL6Ql\nQSwP4YKs1frv0dIwxIu0KLu7hiYxVlhYEsIM/dNjAfRkDIup5VQm32/VkTQwcH0Y\nLu8mJTXmR/gpgEF+Jiz9NGR5xGpg8FP7IhJV4jPxAoGBANUdqKoEBLZ1bGU9veAc\n2gRL7wLmt/VF1yP31HDbmfnNmQ4JQuM+vFRU03pKJBtx7g8qcdQNIoj5GoOIZzvw\nLXp94NN/x3/8Kc03FaLAlPg9u5/ohi9J0pTVA2X9DlapZgssCUhTHpeC9DSm31ZH\nB5Q6isHEWLKn4YHJEBC9HhBH\n-----END PRIVATE KEY-----\n",
+  "client_email": "crm-servis@buyersmom-crm-kisisel.iam.gserviceaccount.com",
+  "client_id": "117496837039010457755",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/web/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/crm-servis%40buyersmom-crm-kisisel.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
+
+SCOPES = [
+    "https://www.googleapis.com/auth/spreadsheets",
+    "https://www.googleapis.com/auth/drive"
+]
+
+@st.cache_resource
+def get_gspread_client():
+    creds = Credentials.from_service_account_info(GOOGLE_KIMLIK_BILGILERI, scopes=SCOPES)
+    return gspread.authorize(creds)
+
+gc = get_gspread_client()
+
+# Google Sheets Tablo Bağlantıları
+SHEET_CRM_URL = "https://docs.google.com/spreadsheets/d/1SQrOrAudWh-a9TeTFWENI5k803lh-F1il3e22NSGMr8/edit"
+SHEET_GOREV_URL = "https://docs.google.com/spreadsheets/d/1H8kLMGaqA4eYj_T1Y6Ts6IfCkF0AsC8JCBk7feYMQcg/edit"
+
+# Kolon Düzenleri
 KOLONLAR = [
     "Şirket ID", "Şirket Markası", "Ülke", "Yetkili Adı Soyadı", "Şirket Adı", 
     "Web Sitesi", "Telefon", "E-posta", "Müşteri Türü", "Süreç Durumu", "Not Geçmişi"
 ]
-
 GOREV_KOLONLARI = ["ID", "Gövde", "Tamamlandi", "TamamlanmaTarihi"]
 
-# Dosya Kontrolleri
-if not os.path.exists(VERI_DOSYASI):
-    pd.DataFrame(columns=KOLONLAR).to_csv(VERI_DOSYASI, index=False)
+# Canlı Veri Çekme Fonksiyonları
+def veri_yukle_crm():
+    sh = gc.open_by_url(SHEET_CRM_URL).sheet1
+    data = sh.get_all_records()
+    if not data:
+        return pd.DataFrame(columns=KOLONLAR)
+    return pd.DataFrame(data).astype(str).replace("nan", "")
 
-if not os.path.exists(GOREV_DOSYASI):
-    pd.DataFrame(columns=GOREV_KOLONLARI).to_csv(GOREV_DOSYASI, index=False)
+def veri_yukle_gorev():
+    sh = gc.open_by_url(SHEET_GOREV_URL).sheet1
+    data = sh.get_all_records()
+    if not data:
+        return pd.DataFrame(columns=GOREV_KOLONLARI)
+    df = pd.DataFrame(data)
+    df["Tamamlandi"] = df["Tamamlandi"].apply(lambda x: str(x).upper() == "TRUE" or x is True)
+    df["ID"] = pd.to_numeric(df["ID"], errors='coerce').fillna(0).astype(int)
+    return df
 
 st.set_page_config(page_title="Buyersmom CRM", page_icon="💼", layout="wide")
 
-# --- 🎯 YAZI BOYUTUNU BÜYÜTME (DINAMIK CSS) ---
+# --- 🎯 TEMA UYUMLU DINAMIK CSS ---
 st.markdown("""
     <style>
     html, body, [data-testid="stWidgetLabel"], p, label, .stSelectbox, .stMultiSelect {
@@ -81,11 +120,9 @@ if not st.session_state["giris_yapildi"]:
     st.caption("Developed by Kürşad Konat")
     st.stop()
 
-# Güvenli Veri Yükleme
-df_crm = pd.read_csv(VERI_DOSYASI).astype(str).replace("nan", "")
-df_gorev = pd.read_csv(GOREV_DOSYASI)
-df_gorev["Tamamlandi"] = df_gorev["Tamamlandi"].astype(bool)
-df_gorev["TamamlanmaTarihi"] = df_gorev["TamamlanmaTarihi"].astype(str).replace("nan", "")
+# Verileri Canlı Bağlantıdan Al
+df_crm = veri_yukle_crm()
+df_gorev = veri_yukle_gorev()
 
 ULKELER = ["Türkiye", "ABD", "Almanya", "İngiltere", "Fransa", "İtalya", "Hollanda", "BAE", "Katar", "Suudi Arabistan", "Azerbaycan", "Rusya", "Çin", "Diğer"]
 surec_secenekleri = ["Mail atıldı", "Teklif Verildi", "Katalog Gönderildi", "Ödeme Yapması Bekleniyor", "Bizden cevap bekliyor"]
@@ -93,18 +130,12 @@ surec_secenekleri = ["Mail atıldı", "Teklif Verildi", "Katalog Gönderildi", "
 # --- 🎯 OTOMATİK AKILLI ID ÜRETME FONKSİYONU ---
 def yeni_sirket_id_goster():
     simdi = datetime.now()
-    yil_ay_prefix = simdi.strftime("%Y%m") # Örn: "202607"
-    
+    yil_ay_prefix = simdi.strftime("%Y%m")
     if df_crm.empty or "Şirket ID" not in df_crm.columns:
         return f"{yil_ay_prefix}001"
-    
-    # Mevcut ID'lerden ilgili aya ait olanları filtrele
     aylik_id_listesi = df_crm[df_crm["Şirket ID"].str.startswith(yil_ay_prefix)]["Şirket ID"]
-    
     if aylik_id_listesi.empty:
         return f"{yil_ay_prefix}001"
-    
-    # En yüksek ID'yi bul ve 1 artır
     en_yuksek_id = aylik_id_listesi.astype(int).max()
     return str(en_yuksek_id + 1)
 
@@ -113,7 +144,6 @@ st.sidebar.image(LOGO_URL, use_container_width=True)
 st.sidebar.write("---")
 st.sidebar.header("➕ Yeni Müşteri Ekle")
 
-# Bir sonraki ID'yi canlı olarak gösterelim
 o_anki_id = yeni_sirket_id_goster()
 st.sidebar.info(f"🆔 Gelecek Kayıt ID: **{o_anki_id}**")
 
@@ -133,11 +163,11 @@ if st.sidebar.button("Müşteriyi Kaydet", use_container_width=True):
         urec_str = ", ".join(secilen_surecler) if secilen_surecler else "Belirtilmedi"
         not_gecmisi_str = f"[{datetime.now().strftime('%d.%m.%Y %H:%M')}] {ilk_not}" if ilk_not else ""
         
-        # Akıllı üretilen ID ile kaydetme
-        yeni_satir = pd.DataFrame([[o_anki_id, secilen_marka, secilen_ulke, yeni_yetkili, yeni_sirket, yeni_web, yeni_tel, yeni_eposta, yeni_tur, urec_str, not_gecmisi_str]], columns=KOLONLAR).astype(str)
-        df_crm = pd.concat([df_crm, yeni_satir], ignore_index=True)
-        df_crm.to_csv(VERI_DOSYASI, index=False)
-        st.sidebar.success(f"{yeni_sirket} kaydedildi!")
+        sh_crm = gc.open_by_url(SHEET_CRM_URL).sheet1
+        sh_crm.append_row([o_anki_id, secilen_marka, secilen_ulke, yeni_yetkili, yeni_sirket, yeni_web, yeni_tel, yeni_eposta, yeni_tur, urec_str, not_gecmisi_str])
+        
+        st.sidebar.success(f"{yeni_sirket} Google Sheets'e Kaydedildi!")
+        time.sleep(1)
         st.rerun()
     else:
         st.sidebar.error("Lütfen Yetkili ve Şirket Adını doldurun.")
@@ -189,8 +219,7 @@ with sekme1:
     
     st.subheader("🔄 Şirket Güncelleme, Not Ekleme ve Silme")
     if toplam_sirket_sayisi > 0:
-        # Arama kutusunda hem ID hem şirket adını göstererek kolay seçim sağlıyoruz
-        sirket_secenekleri_listesi = [f"{row['Şirket ID']} - {row['Şirket Adı']}" for _, row in df_crm.iterrows() if row['Şirket ID'].strip() != ""]
+        sirket_secenekleri_listesi = [f"{row['Şirket ID']} - {row['Şirket Adı']}" for _, row in df_crm.iterrows() if str(row['Şirket ID']).strip() != ""]
         secilen_sirket_girdi = st.selectbox("İşlem yapılacak Şirketi Seçin (ID - Şirket Adı):", sirket_secenekleri_listesi)
         
         secilen_id = secilen_sirket_girdi.split(" - ")[0]
@@ -208,17 +237,22 @@ with sekme1:
                 eklenecek_not = st.text_area("Notunuzu buraya yazın:", key="yeni_not_alani")
                 
                 if st.button("Değişiklikleri ve Notu Kaydet", use_container_width=True):
-                    guncel_surec_str = ", ".join(yeni_guncel_surecler) if yeni_guncel_surecler else "Belirtilmedi"
-                    df_crm.loc[df_crm["Şirket ID"] == secilen_id, "Süreç Durumu"] = guncel_surec_str
-                    df_crm.loc[df_crm["Şirket ID"] == secilen_id, "Müşteri Türü"] = yeni_guncel_tur
+                    sh_crm = gc.open_by_url(SHEET_CRM_URL).sheet1
+                    hücre = sh_crm.find(secilen_id)
                     
+                    guncel_surec_str = ", ".join(yeni_guncel_surecler) if yeni_guncel_surecler else "Belirtilmedi"
                     eski_notlar = str(sirket_verisi["Not Geçmişi"]) if pd.notna(sirket_verisi["Not Geçmişi"]) else ""
+                    
+                    tüm_notlar = eski_notlar
                     if eklenecek_not.strip():
                         tüm_notlar = f"[{datetime.now().strftime('%d.%m.%Y %H:%M')}] {eklenecek_not.strip()} \n| {eski_notlar}" if eski_notlar else f"[{datetime.now().strftime('%d.%m.%Y %H:%M')}] {eklenecek_not.strip()}"
-                        df_crm.loc[df_crm["Şirket ID"] == secilen_id, "Not Geçmişi"] = tüm_notlar
                     
-                    df_crm.to_csv(VERI_DOSYASI, index=False)
-                    st.success("Bilgiler güncellendi!")
+                    sh_crm.update_cell(hücre.row, 9, yeni_guncel_tur)      # Müşteri Türü Kolonu
+                    sh_crm.update_cell(hücre.row, 10, guncel_surec_str)    # Süreç Durumu Kolonu
+                    sh_crm.update_cell(hücre.row, 11, tüm_notlar)          # Not Geçmişi Kolonu
+                    
+                    st.success("Google Sheets güncellendi!")
+                    time.sleep(1)
                     st.rerun()
                     
             with c2:
@@ -233,9 +267,10 @@ with sekme1:
                 with st.popover("🚨 Şirketi Sistemden Tamamen Sil", use_container_width=True):
                     st.write(f"**{sirket_verisi['Şirket Adı']}** şirketini silme işlemini onaylıyor musunuz?")
                     if st.button("Evet, Kesinlikle Sil", key="btn_sirket_sil", use_container_width=True):
-                        df_crm = df_crm[df_crm["Şirket ID"] != secilen_id]
-                        df_crm.to_csv(VERI_DOSYASI, index=False)
-                        st.success("Hayırlısı Olsun Başarı İle Silindi")
+                        sh_crm = gc.open_by_url(SHEET_CRM_URL).sheet1
+                        hücre = sh_crm.find(secilen_id)
+                        sh_crm.delete_rows(hücre.row)
+                        st.success("Başarı İle Silindi")
                         time.sleep(1)
                         st.rerun()
 
@@ -245,24 +280,21 @@ with sekme2:
         st.bar_chart(data=pd.DataFrame(list(sayac.items()), columns=["Süreç", "Şirket Sayısı"]), x="Süreç", y="Şirket Sayısı")
     else: st.info("Grafik için kayıtlı şirket olmalıdır.")
 
-# --- 📝 YAPILACAKLAR (TO-DO) SEKME YÖNETİMİ ---
 with sekme3:
     st.subheader("📝 Yapılacak İşler Listesi")
     
     c_g1, c_g2 = st.columns([4, 1])
     with c_g1:
-        yeni_gorev_metni = st.text_input("Yapılacak yeni bir iş/görev yazın:", placeholder="Örn: X şirketi aranacak, katalog istenecek...")
+        yeni_gorev_metni = st.text_input("Yapılacak yeni bir iş/görev yazın:", placeholder="Örn: X şirketi aranacak...")
     with c_g2:
         st.write("<br>", unsafe_allow_html=True)
         if st.button("➕ Görevi Ekle", use_container_width=True) and yeni_gorev_metni.strip():
             yeni_id = int(df_gorev["ID"].max() + 1) if not df_gorev.empty else 1
-            yeni_satir = pd.DataFrame([[yeni_id, yeni_gorev_metni.strip(), False, ""]], columns=GOREV_KOLONLARI)
-            df_gorev = pd.concat([df_gorev, yeni_satir], ignore_index=True)
-            df_gorev.to_csv(GOREV_DOSYASI, index=False)
+            sh_gorev = gc.open_by_url(SHEET_GOREV_URL).sheet1
+            sh_gorev.append_row([yeni_id, yeni_gorev_metni.strip(), "FALSE", ""])
             st.rerun()
 
     st.write("---")
-    
     filtre_durumu = st.radio("Görevleri Filtrele:", ["Hepsi", "Tamamlanmayanlar", "Tamamlananlar"], horizontal=True)
     
     if filtre_durumu == "Tamamlanmayanlar":
@@ -273,14 +305,11 @@ with sekme3:
         gosterilecek_gorevler = df_gorev
 
     if gosterilecek_gorevler.empty:
-        st.info("Bu filtrelere uygun bir görev bulunmuyor.")
+        st.info("Görev bulunmuyor.")
     else:
-        st.write("**Görevler listesi (Kaydırılabilir Alan):**")
-        
         st.markdown('<div class="todo-konteyner">', unsafe_allow_html=True)
-        
         for idx, row in gosterilecek_gorevler.iterrows():
-            g_id = row["ID"]
+            g_id = int(row["ID"])
             g_metin = row["Gövde"]
             g_durum = bool(row["Tamamlandi"])
             g_tarih = str(row["TamamlanmaTarihi"])
@@ -290,30 +319,25 @@ with sekme3:
                 etiket += f"  🟢 *(Yapıldı: {g_tarih})*"
             
             col_task, col_del = st.columns([4, 1.5])
-            
             with col_task:
                 onay = st.checkbox(etiket, value=g_durum, key=f"chk_{g_id}")
                 if onay != g_durum:
-                    df_gorev.loc[df_gorev["ID"] == g_id, "Tamamlandi"] = onay
-                    if onay:
-                        df_gorev.loc[df_gorev["ID"] == g_id, "TamamlanmaTarihi"] = datetime.now().strftime("%d.%m.%Y %H:%M")
-                    else:
-                        df_gorev.loc[df_gorev["ID"] == g_id, "TamamlanmaTarihi"] = ""
-                    df_gorev.to_csv(GOREV_DOSYASI, index=False)
+                    sh_gorev = gc.open_by_url(SHEET_GOREV_URL).sheet1
+                    hücre = sh_gorev.find(str(g_id))
+                    sh_gorev.update_cell(hücre.row, 3, "TRUE" if onay else "FALSE")
+                    sh_gorev.update_cell(hücre.row, 4, datetime.now().strftime("%d.%m.%Y %H:%M") if onay else "")
                     st.rerun()
             
             with col_del:
                 with st.popover("🗑️ Sil", use_container_width=True):
-                    st.write("Silme işlemini onaylıyor musunuz?")
                     if st.button("Evet, Sil", key=f"btn_del_real_{g_id}", use_container_width=True):
-                        df_gorev = df_gorev[df_gorev["ID"] != g_id]
-                        df_gorev.to_csv(GOREV_DOSYASI, index=False)
-                        st.success("Hayırlısı Olsun Başarı İle Silindi")
-                        time.sleep(1)
+                        sh_gorev = gc.open_by_url(SHEET_GOREV_URL).sheet1
+                        hücre = sh_gorev.find(str(g_id))
+                        sh_gorev.delete_rows(hücre.row)
+                        st.success("Silindi")
+                        time.sleep(0.5)
                         st.rerun()
-            
             st.write("<hr style='margin: 4px 0px; rgba(128, 128, 128, 0.2);'>", unsafe_allow_html=True)
-                
         st.markdown('</div>', unsafe_allow_html=True)
 
 st.write("---")
