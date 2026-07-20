@@ -18,13 +18,21 @@ SCOPES = [
 
 @st.cache_resource
 def get_gspread_client():
-    # Şifreleri Streamlit Secrets alanından (çelik kasadan) dinamik alıyoruz
+    # Korumalı kasadan tek satır halinde gelen anahtarı alıyoruz
+    raw_key = st.secrets["google_credentials"]["private_key"]
+    
+    # Karakter ve satır bozulmalarını engellemek için standardizasyon yapıyoruz
+    clean_key = raw_key.replace("\\n", "\n")
+    if "-----BEGIN PRIVATE KEY-----\n" not in clean_key:
+        clean_key = clean_key.replace("-----BEGIN PRIVATE KEY-----", "-----BEGIN PRIVATE KEY-----\n")
+    if "\n-----END PRIVATE KEY-----" not in clean_key:
+        clean_key = clean_key.replace("-----END PRIVATE KEY-----", "\n-----END PRIVATE KEY-----")
+
     creds_dict = {
         "type": st.secrets["google_credentials"]["type"],
         "project_id": st.secrets["google_credentials"]["project_id"],
         "private_key_id": st.secrets["google_credentials"]["private_key_id"],
-        # Ters eğik çizgi hatalarını engellemek için doğrudan kasadan temiz okuyoruz
-        "private_key": st.secrets["google_credentials"]["private_key"].replace("\\n", "\n"),
+        "private_key": clean_key,
         "client_email": st.secrets["google_credentials"]["client_email"],
         "client_id": st.secrets["google_credentials"]["client_id"],
         "auth_uri": st.secrets["google_credentials"]["auth_uri"],
@@ -39,7 +47,7 @@ def get_gspread_client():
 try:
     gc = get_gspread_client()
 except Exception as e:
-    st.error(f"Google bağlantı hatası: {e}")
+    st.error(f"Google Cloud Kimlik Doğrulama Hatası! Lütfen Secrets paneline anahtarın TEK SATIRLIK versiyonunu girdiğinizden emin olun. Detay: {e}")
     st.stop()
 
 # Google Sheets Tablo Bağlantıları
