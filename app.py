@@ -10,6 +10,7 @@ KULLANICI_ADI = "admin"
 SIFRE = "Buyersmom2026!" 
 LOGO_URL = "https://i.imgur.com/izyotIw.png"
 
+# --- 🌐 GOOGLE SHEETS AYARLARI VE BAĞLANTISI ---
 SCOPES = [
     "https://www.googleapis.com/auth/spreadsheets",
     "https://www.googleapis.com/auth/drive"
@@ -17,50 +18,20 @@ SCOPES = [
 
 @st.cache_resource
 def get_gspread_client():
-    # Google'ın istediği kusursuz yeni satır düzeniyle anahtarı buraya gömüyoruz
-    private_key_clean = (
-        "-----BEGIN PRIVATE KEY-----\n"
-        "MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQC27a5mAaS8rLO0\n"
-        "tgmDqj7GYzSzJBuR53XKc8isZUh+stwsk5oKMXXeOYMTaIAeYH25Tlad2/L8EXu6\n"
-        "2FRJ8WT7ktiS5ZOj2MZkkQ/UVdj+kwls5gv1Hs6X0y2uOMCNSeCDgAr5SESw4RVL\n"
-        "4vjRJpVs4TEZfDjaHmlBS+F93aKd5jBfpmbXoZO882KQkEaCrYgp82bcxg10x+pp\n"
-        "JvuHoekaBdwAVAb/rDwx/1AuEREQDkIcKodoSB6qZo8/c9sgEb3UG7cz8LwgYKTT\n"
-        "kYq4W/izuX2dKkuUiwTJAAZAABX7RKxK2p2SqcDs1O3RxQatYEVHt4hkSI1/o4hH\n"
-        "9pCuDLb1AgMBAAECggEAB+swEoBdtkEvolIDBW0YPJRM0rhsbRt88N+kPzo/MiTh\n"
-        "/RgCohBUDuOkdfGfIjGBH8VxYHIGCb1kAsmclHrbqTxJHcrMYlpe9DmHWuTAePy6\n"
-        "erlWqSzFOrNMle8k/rjE/ExNrU7gklucBWX06XDnJQh2jKjg+Sg53DbBsyYmBPnA\n"
-        "OnW7ar1e9qomJidRaM5nySp4A28nvo4ZJa22lEagzqwyCnocTp8wI9/MPA4KYxsd\n"
-        "AnZr1byXvBmGx+YY0PzwPMVLV3xCnb8K9uH552P6Ct6RURRrySZ4m0wL8OqhbQOx\n"
-        "PSinmyDl4jGBRSlL21DJTUbXNypA/ziRzDtcgv9TIQKBgQDjCwfkRnYu6DFn7B1q\n"
-        "iAsfDYAZriHnDn2/I9RlfAl27MtSwMylTpHDFeyt/ABTSKQlj62drr2qqW6O8v/u\n"
-        "a0JL5oFAE/P+B7S9Gkn3g1cihbo0zTy4UeaIaV0xdsObxq1Q5bePF+tM68iw3yw5\n"
-        "cAZAO7v3kUARsrUz/XDkznDEWQKBgQDOQk4HzaWZtM3RGz9ftm69+Mi9LIzxdQMu\n"
-        "FpfGJGRIMJEwTgsOP1x1Cx0ub5TlvYiZ1biIQWXdbWi3h6il9BaH4bwF5gBXxJon\n"
-        "nh+1vAXhYgInujRsOgwCNviIuGaWNe8iSfxGt1ZRy90XzOrTI9jWBy/y0f+JHNQ/\n"
-        "005KHYaj/QKBgC5IoWM3uf/19Zxp1dVRxnKeHe8eQGsJ2TiN5U6K6qMDwq8r/ov0\n"
-        "aGKMpaMSLD7OIChIEeyDIscXoyIhB2tjEjDG3LJjXun6SC4Ene+HJswy1rLM5APv\n"
-        "Lj/Auu7KdzXaWpqTOchB6AXWSyNDW5CZ9axCgR8GzTjOZYIjuE/shbCBAoGBAK08\n"
-        "O1WKf8Atf4BVplC5ZSHhxpg8xtQ2N0mKaEdfYWrQf+FWayq4ROt5PjU2OpULL6Ql\n"
-        "QSwP4YKs1frv0dIwxIu0KLu7hiYxVlhYEsIM/dNjAfRkDIup5VQm32/VkTQwcH0Y\n"
-        "Lu8mJTXmR/gpgEF+Jiz9NGR5xGpg8FP7IhJV4jPxAoGBANUdqKoEBLZ1bGU9veAc\n"
-        "2gRL7wLmt/VF1yP31HDbmfnNmQ4JQuM+vFRU03pKJBtx7g8qcdQNIoj5GoOIZzvw\n"
-        "LXp94NN/x3/8Kc03FaLAlPg9u5/ohi9J0pTVA2X9DlapZgssCUhTHpeC9DSm31ZH\n"
-        "B5Q6isHEWLKn4YHJEBC9HhBH\n"
-        "-----END PRIVATE KEY-----\n"
-    )
-    
+    # Şifreleri Streamlit Secrets alanından (çelik kasadan) dinamik alıyoruz
     creds_dict = {
-        "type": "service_account",
-        "project_id": "buyersmom-crm-kisisel",
-        "private_key_id": "ba89809f4b0b3d09df48350ffd2080bb90c3f208",
-        "private_key": private_key_clean,
-        "client_email": "crm-servis@buyersmom-crm-kisisel.iam.gserviceaccount.com",
-        "client_id": "117496837039010457755",
-        "auth_uri": "https://accounts.google.com/o/oauth2/auth",
-        "token_uri": "https://oauth2.googleapis.com/token",
-        "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
-        "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/crm-servis%40buyersmom-crm-kisisel.iam.gserviceaccount.com",
-        "universe_domain": "googleapis.com"
+        "type": st.secrets["google_credentials"]["type"],
+        "project_id": st.secrets["google_credentials"]["project_id"],
+        "private_key_id": st.secrets["google_credentials"]["private_key_id"],
+        # Ters eğik çizgi hatalarını engellemek için doğrudan kasadan temiz okuyoruz
+        "private_key": st.secrets["google_credentials"]["private_key"].replace("\\n", "\n"),
+        "client_email": st.secrets["google_credentials"]["client_email"],
+        "client_id": st.secrets["google_credentials"]["client_id"],
+        "auth_uri": st.secrets["google_credentials"]["auth_uri"],
+        "token_uri": st.secrets["google_credentials"]["token_uri"],
+        "auth_provider_x509_cert_url": st.secrets["google_credentials"]["auth_provider_x509_cert_url"],
+        "client_x509_cert_url": st.secrets["google_credentials"]["client_x509_cert_url"],
+        "universe_domain": st.secrets["google_credentials"]["universe_domain"]
     }
     creds = Credentials.from_service_account_info(creds_dict, scopes=SCOPES)
     return gspread.authorize(creds)
