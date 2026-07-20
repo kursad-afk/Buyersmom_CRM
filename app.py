@@ -17,7 +17,7 @@ SCOPES = [
 
 @st.cache_resource
 def get_gspread_client():
-    # Google'ın tam olarak istediği kusursuz yeni satır düzeniyle anahtarı buraya gömüyoruz
+    # Google'ın istediği kusursuz yeni satır düzeniyle anahtarı buraya gömüyoruz
     private_key_clean = (
         "-----BEGIN PRIVATE KEY-----\n"
         "MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQC27a5mAaS8rLO0\n"
@@ -202,7 +202,7 @@ m0, m1, m2, m3 = st.columns(4)
 with m0: st.metric(label="🏢 Toplam Kayıtlı Şirket", value=toplam_sirket_sayisi)
 with m1: st.metric(label="📧 Toplam Mail Atılan Şirket", value=sayac["Mail atıldı"])
 with m2: st.metric(label="📄 Toplam Teklif Verilen Şirket", value=sayac["Teklif Verildi"])
-with m3: st.metric(label="📖 Toplam Katalog Gönderilen", value=sayac["Katalog Gönderilen"])
+with m3: st.metric(label="📖 Toplam Katalog Gönderilen", value=sayac["Katalog Gönderildi"])
 
 st.write("---")
 sekme1, sekme2, sekme3 = st.tabs(["📊 Müşteri Listesi & Yönetim", "📈 Detaylı Grafikler", "📝 Yapılacaklar (To-Do)"])
