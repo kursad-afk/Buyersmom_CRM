@@ -17,17 +17,58 @@ SCOPES = [
 
 @st.cache_resource
 def get_gspread_client():
-    # Şifreleri Streamlit'in güvenli hafızasından (Secrets) dinamik çekeceğiz
-    creds_dict = dict(st.secrets["google_credentials"])
-    # Ters bölü n hatalarını düzeltmek için temizleme yapıyoruz
-    creds_dict["private_key"] = creds_dict["private_key"].replace("\\n", "\n")
+    # Google'ın tam olarak istediği kusursuz yeni satır düzeniyle anahtarı buraya gömüyoruz
+    private_key_clean = (
+        "-----BEGIN PRIVATE KEY-----\n"
+        "MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQC27a5mAaS8rLO0\n"
+        "tgmDqj7GYzSzJBuR53XKc8isZUh+stwsk5oKMXXeOYMTaIAeYH25Tlad2/L8EXu6\n"
+        "2FRJ8WT7ktiS5ZOj2MZkkQ/UVdj+kwls5gv1Hs6X0y2uOMCNSeCDgAr5SESw4RVL\n"
+        "4vjRJpVs4TEZfDjaHmlBS+F93aKd5jBfpmbXoZO882KQkEaCrYgp82bcxg10x+pp\n"
+        "JvuHoekaBdwAVAb/rDwx/1AuEREQDkIcKodoSB6qZo8/c9sgEb3UG7cz8LwgYKTT\n"
+        "kYq4W/izuX2dKkuUiwTJAAZAABX7RKxK2p2SqcDs1O3RxQatYEVHt4hkSI1/o4hH\n"
+        "9pCuDLb1AgMBAAECggEAB+swEoBdtkEvolIDBW0YPJRM0rhsbRt88N+kPzo/MiTh\n"
+        "/RgCohBUDuOkdfGfIjGBH8VxYHIGCb1kAsmclHrbqTxJHcrMYlpe9DmHWuTAePy6\n"
+        "erlWqSzFOrNMle8k/rjE/ExNrU7gklucBWX06XDnJQh2jKjg+Sg53DbBsyYmBPnA\n"
+        "OnW7ar1e9qomJidRaM5nySp4A28nvo4ZJa22lEagzqwyCnocTp8wI9/MPA4KYxsd\n"
+        "AnZr1byXvBmGx+YY0PzwPMVLV3xCnb8K9uH552P6Ct6RURRrySZ4m0wL8OqhbQOx\n"
+        "PSinmyDl4jGBRSlL21DJTUbXNypA/ziRzDtcgv9TIQKBgQDjCwfkRnYu6DFn7B1q\n"
+        "iAsfDYAZriHnDn2/I9RlfAl27MtSwMylTpHDFeyt/ABTSKQlj62drr2qqW6O8v/u\n"
+        "a0JL5oFAE/P+B7S9Gkn3g1cihbo0zTy4UeaIaV0xdsObxq1Q5bePF+tM68iw3yw5\n"
+        "cAZAO7v3kUARsrUz/XDkznDEWQKBgQDOQk4HzaWZtM3RGz9ftm69+Mi9LIzxdQMu\n"
+        "FpfGJGRIMJEwTgsOP1x1Cx0ub5TlvYiZ1biIQWXdbWi3h6il9BaH4bwF5gBXxJon\n"
+        "nh+1vAXhYgInujRsOgwCNviIuGaWNe8iSfxGt1ZRy90XzOrTI9jWBy/y0f+JHNQ/\n"
+        "005KHYaj/QKBgC5IoWM3uf/19Zxp1dVRxnKeHe8eQGsJ2TiN5U6K6qMDwq8r/ov0\n"
+        "aGKMpaMSLD7OIChIEeyDIscXoyIhB2tjEjDG3LJjXun6SC4Ene+HJswy1rLM5APv\n"
+        "Lj/Auu7KdzXaWpqTOchB6AXWSyNDW5CZ9axCgR8GzTjOZYIjuE/shbCBAoGBAK08\n"
+        "O1WKf8Atf4BVplC5ZSHhxpg8xtQ2N0mKaEdfYWrQf+FWayq4ROt5PjU2OpULL6Ql\n"
+        "QSwP4YKs1frv0dIwxIu0KLu7hiYxVlhYEsIM/dNjAfRkDIup5VQm32/VkTQwcH0Y\n"
+        "Lu8mJTXmR/gpgEF+Jiz9NGR5xGpg8FP7IhJV4jPxAoGBANUdqKoEBLZ1bGU9veAc\n"
+        "2gRL7wLmt/VF1yP31HDbmfnNmQ4JQuM+vFRU03pKJBtx7g8qcdQNIoj5GoOIZzvw\n"
+        "LXp94NN/x3/8Kc03FaLAlPg9u5/ohi9J0pTVA2X9DlapZgssCUhTHpeC9DSm31ZH\n"
+        "B5Q6isHEWLKn4YHJEBC9HhBH\n"
+        "-----END PRIVATE KEY-----\n"
+    )
+    
+    creds_dict = {
+        "type": "service_account",
+        "project_id": "buyersmom-crm-kisisel",
+        "private_key_id": "ba89809f4b0b3d09df48350ffd2080bb90c3f208",
+        "private_key": private_key_clean,
+        "client_email": "crm-servis@buyersmom-crm-kisisel.iam.gserviceaccount.com",
+        "client_id": "117496837039010457755",
+        "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+        "token_uri": "https://oauth2.googleapis.com/token",
+        "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+        "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/crm-servis%40buyersmom-crm-kisisel.iam.gserviceaccount.com",
+        "universe_domain": "googleapis.com"
+    }
     creds = Credentials.from_service_account_info(creds_dict, scopes=SCOPES)
     return gspread.authorize(creds)
 
 try:
     gc = get_gspread_client()
 except Exception as e:
-    st.error(f"Google bağlantı hatası oluştu. Lütfen Secrets ayarlarını kontrol edin. Detay: {e}")
+    st.error(f"Google bağlantı hatası: {e}")
     st.stop()
 
 # Google Sheets Tablo Bağlantıları
@@ -161,7 +202,7 @@ m0, m1, m2, m3 = st.columns(4)
 with m0: st.metric(label="🏢 Toplam Kayıtlı Şirket", value=toplam_sirket_sayisi)
 with m1: st.metric(label="📧 Toplam Mail Atılan Şirket", value=sayac["Mail atıldı"])
 with m2: st.metric(label="📄 Toplam Teklif Verilen Şirket", value=sayac["Teklif Verildi"])
-with m3: st.metric(label="📖 Toplam Katalog Gönderilen", value=sayac["Katalog Gönderildi"])
+with m3: st.metric(label="📖 Toplam Katalog Gönderilen", value=sayac["Katalog Gönderilen"])
 
 st.write("---")
 sekme1, sekme2, sekme3 = st.tabs(["📊 Müşteri Listesi & Yönetim", "📈 Detaylı Grafikler", "📝 Yapılacaklar (To-Do)"])
@@ -216,7 +257,7 @@ with sekme1:
                     st.rerun()
                     
             with c2:
-                st.write("**¼ö Şirket Not Geçmişi:**")
+                st.write("**📑 Şirket Not Geçmişi:**")
                 if sirket_verisi["Not Geçmişi"]:
                     for n in str(sirket_verisi["Not Geçmişi"]).split(" \n| "):
                         if n.strip(): st.info(n)
